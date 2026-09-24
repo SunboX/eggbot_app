@@ -178,7 +178,7 @@
 
 .egg-canvas {
     width: 100%;
-    min-height: 520px;
+    height: 520px;
     border-radius: 16px;
     border: 1px solid rgba(96, 63, 30, 0.35);
     background: radial-gradient(circle at 50% 20%, #fefcf6, #e8d3a6);
@@ -437,7 +437,7 @@
     }
 
     .egg-canvas {
-        min-height: 420px;
+        height: 420px;
     }
 
     .footer-grid {
