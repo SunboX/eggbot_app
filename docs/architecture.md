@@ -20,6 +20,20 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - `src/PatternRenderWorkerClient.mjs`: worker transport for OffscreenCanvas texture rasterization.
 - `src/EggBotPathWorkerClient.mjs`: worker transport for EggBot draw-path preprocessing.
 
+The egg viewport's ResizeObserver only marks a pending resize. The existing
+animation loop applies the latest CSS dimensions and pixel ratio before
+rendering, and skips unchanged sizes. This keeps drawing buffer writes outside
+observer delivery and prevents resize feedback within a delivery cycle.
+Disposal disconnects the observer and cancels the render frame, including a
+pending resize.
+
+The browser regression test runs with `npm test` when
+`EGG_SCENE_BROWSER_MODULE` points to a local Playwright ESM entrypoint and
+`EGG_SCENE_BROWSER_EXECUTABLE` optionally selects a Chromium executable. It
+checks real canvas writes, scaling at pixel ratio 2, unchanged sizes, and
+disposal. Existing browser mocks in the Node suite require Node 20 or
+`NODE_OPTIONS=--no-experimental-global-navigator` on newer Node versions.
+
 ## Backends
 
 - Local Node backend: `src/server.mjs` (static hosting + optional `/api/chat`).

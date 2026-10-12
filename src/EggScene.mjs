@@ -12,6 +12,11 @@ import { EggSceneRotationUtils } from './EggSceneRotationUtils.mjs'
  * Interactive Three.js egg viewport.
  */
 export class EggScene {
+    #resizePending = false
+    #viewportWidth = 0
+    #viewportHeight = 0
+    #viewportPixelRatio = 0
+
     /**
      * @param {HTMLCanvasElement} canvas
      */
@@ -23,7 +28,11 @@ export class EggScene {
         this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100)
         this.camera.position.set(0.8, 0.5, 2.4)
 
-        this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
+        this.renderer = new THREE.WebGLRenderer({
+            canvas,
+            antialias: true,
+            alpha: false
+        })
         this.renderer.outputColorSpace = THREE.SRGBColorSpace
         this.renderer.shadowMap.enabled = true
 
@@ -45,7 +54,11 @@ export class EggScene {
         this.#addLights()
         this.#resize()
 
-        this.resizeObserver = new ResizeObserver(() => this.#resize())
+        // Drawing buffer writes can affect canvas layout. Defer them until the
+        // next render frame so they cannot re-enter ResizeObserver delivery.
+        this.resizeObserver = new ResizeObserver(() => {
+            this.#resizePending = true
+        })
         this.resizeObserver.observe(canvas)
 
         this.animationFrameId = 0
@@ -143,7 +156,12 @@ export class EggScene {
             const y01 = (y + 1.14) / 2.28
             const taper = 1 - y01 * 0.22
             const lowerBulge = 1 + (1 - y01) * 0.08
-            position.setXYZ(index, x * taper * lowerBulge, y, z * taper * lowerBulge)
+            position.setXYZ(
+                index,
+                x * taper * lowerBulge,
+                y,
+                z * taper * lowerBulge
+            )
         }
         position.needsUpdate = true
         // Match preview texture mapping to linear EggBot Y coordinates.
@@ -200,8 +218,18 @@ export class EggScene {
         const height = Math.max(1, this.canvas.clientHeight)
         const pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
 
-        this.renderer.setPixelRatio(pixelRatio)
-        this.renderer.setSize(width, height, false)
+        if (
+            width === this.#viewportWidth &&
+            height === this.#viewportHeight &&
+            pixelRatio === this.#viewportPixelRatio
+        ) {
+            return
+        }
+
+        this.#viewportWidth = width
+        this.#viewportHeight = height
+        this.#viewportPixelRatio = pixelRatio
+        this.renderer.setDrawingBufferSize(width, height, pixelRatio)
 
         this.camera.aspect = width / height
         this.camera.updateProjectionMatrix()
@@ -211,21 +239,29 @@ export class EggScene {
      * Renders one animation frame.
      */
     #animate() {
+        if (this.#resizePending) {
+            this.#resizePending = false
+            this.#resize()
+        }
         this.controls.update()
         if (Number.isFinite(this.followTargetU)) {
-            const targetRotationY = EggSceneRotationUtils.resolveFollowRotationY({
-                u: Number(this.followTargetU),
-                cameraX: this.camera.position.x,
-                cameraZ: this.camera.position.z,
-                targetX: this.controls.target.x,
-                targetZ: this.controls.target.z
-            })
+            const targetRotationY =
+                EggSceneRotationUtils.resolveFollowRotationY({
+                    u: Number(this.followTargetU),
+                    cameraX: this.camera.position.x,
+                    cameraZ: this.camera.position.z,
+                    targetX: this.controls.target.x,
+                    targetZ: this.controls.target.z
+                })
             this.mesh.rotation.y = EggSceneRotationUtils.approachAngle(
                 this.mesh.rotation.y,
                 targetRotationY,
                 this.followLerpFactor
             )
-        } else if (this.autoRotationEnabled && !this.pointerPressTracker.isPressActive()) {
+        } else if (
+            this.autoRotationEnabled &&
+            !this.pointerPressTracker.isPressActive()
+        ) {
             this.mesh.rotation.y += 0.0015
         }
         this.renderer.render(this.scene, this.camera)
