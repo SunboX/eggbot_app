@@ -5,6 +5,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # EggBot App - Sorbische Eier Werkstatt
 
+[![AI-assisted PRs welcome](https://img.shields.io/badge/AI--assisted_PRs-welcome-brightgreen)](AI_POLICY.md)
+
 Web-based generator for Sorbian-style Easter egg decorations with:
 
 Live app: [https://eggbot.app/](https://eggbot.app/)

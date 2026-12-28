@@ -6,6 +6,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # AGENTS.md
 
+AI is welcome here, see [AI_POLICY.md](AI_POLICY.md).
+
 ## Project Overview
 - This repository is the `eggbot-app` web application for generating and drawing Sorbian-style egg decorations.
 - App code lives in `src/`; tests live in `tests/`.
